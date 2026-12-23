@@ -230,8 +230,15 @@ const THEMES = {
   'mon-beo': { name: 'Mon & Bèo', face: 's14',
     stickers: { idle: 's18', todo: 's06', done: 's08', peek: 's15', week: 's14', star: 's17', count: 's12', free: 's18', pte: 's10', settings: 's01', notes: 's16', noNotes: 's07', rich: 's03', broke: 's05', wish: 's11' },
     icons: { nha: 'i01', lich: 'i03', ghi: 'i11', hoc: 'i04', pte: 'i02', ve: 'i05', tien: 'i06' } },
+  'tra-quan': { name: 'Trà quán', face: 'pot', seal: ' ', alt: 'Lầu gác mái ngói bên núi và sông',
+    art: { 'mon.jpg': 'cup', 'hang.jpg': 'books', 'poster.webp': 'poster' }, day: 'ngay', night: 'dem', rounds: ['scroll', 'letter', 'bundle'], star: 'moon',
+    stickers: { idle: 'cup', todo: 'ink', done: 'lantern', peek: 'pot', week: 'crane', star: 'moon', count: 'lantern', free: 'umbrella', pte: 'fan', settings: 'lock', notes: 'scroll', noNotes: 'scroll', rich: 'pouch', broke: 'bowl', wish: 'bundle' },
+    icons: { nha: 'house', lich: 'cal', ghi: 'letter', hoc: 'books', pte: 'bell', ve: 'brushes', tien: 'coins' } },
   gon: { name: 'Gọn' },
 };
+const theme = () => THEMES[themeId()];
+const art = (f) => { const t = theme(); return t.art ? `dan/${themeId()}/${t.art[f] || (isDark() ? t.night : t.day)}.webp` : f; };
+const extra = () => (THEMES[themeId()].seal ? [h('i', { className: 'canh', 'aria-hidden': 'true' }), h('b', { className: 'seal', 'aria-hidden': 'true' }, THEMES[themeId()].seal)] : null);
 const themeId = () => (THEMES[pref('bo')] ? pref('bo') : 'mon-beo');
 // Only there for looks, so screen readers skip them
 const pic = (file, cls) => (file ? h('img', { className: cls, src: `dan/${themeId()}/${file}.webp`, alt: '' }) : null);
@@ -298,17 +305,17 @@ const phoneHome = ({ now, key, n, left, src, pos, alt, taskCard, nextCard, week,
   const teach = sessions().find((x) => dayKey(new Date(x.start)) === key && x.state !== 'nghi');
   const ev = db.events.filter((e) => eventDays(e)[1] >= key).sort((a, b) => (eventDays(a)[0] < eventDays(b)[0] ? -1 : 1))[0];
   const tile = (k, small) => h('button', { type: 'button', className: 'tile', onclick: () => go(k) }, mark(k), h('span', {}, h('b', {}, ROOMS[k][0].replace('Lớp ', '')), h('small', {}, small)));
-  const round = (img, at, name, small, act) => h('button', { type: 'button', className: 'round', onclick: act }, h('img', { src: img, alt: '', style: `object-position:${at}` }), h('b', {}, name), h('small', {}, small));
+  let ri = 0; const round = (img, at, name, small, act) => h('button', { type: 'button', className: 'round', onclick: act }, h('img', { src: theme().rounds ? `dan/${themeId()}/${theme().rounds[ri++]}.webp` : art(img), alt: '', style: `object-position:${at}` }), h('b', {}, name), h('small', {}, small));
   const dates = nextDates(key), want = db.wishes.length, starText = s && [['Con giáp', s.cg], ['Cung', s.cung], ['Lá số', s.ls]].filter((x) => x[1]), open = starOpen === key;
   taskCard.id = 'viec';
   return [h('div', { className: 'phone' },
-    h('div', { className: 'poster' }, h('h1', {}, h('span', {}, DAYS[now.getDay()]), h('span', {}, `tháng ${now.getMonth() + 1}`)), h('p', { className: 'soft' }, teach ? `Dạy PTE ${span(teach)}` : 'Hôm nay không có lớp'), h('b', { className: 'num' }, String(now.getDate())), h('img', { src, alt, style: `object-position:${pos}` })),
+    h('div', { className: 'poster' }, h('h1', {}, h('span', {}, DAYS[now.getDay()]), h('span', {}, `tháng ${now.getMonth() + 1}`)), h('p', { className: 'soft' }, teach ? `Dạy PTE ${span(teach)}` : 'Hôm nay không có lớp'), h('b', { className: 'num' }, String(now.getDate())), extra(), THEMES[themeId()].art ? h('img', { className: 'cutout', src: art('poster.webp'), alt: 'Khay trà có ấm, chén, bánh và cành hoa' }) : h('img', { src, alt, style: `object-position:${pos}` })),
     h('p', { className: 'under' }, h('span', {}, left ? `Còn ${left} việc` : 'Chưa có việc nào'), n && h('span', {}, `${near(new Date(n.start)).replace('Ngày mai', 'Mai')} ${hm(new Date(n.start))} dạy PTE`)),
     h('div', { className: 'tiles' }, stk('peek', 'sit'), tile('lich', ev ? `${dm(fromKey(eventDays(ev)[0]))} ${ev.name}` : 'Cả tháng'), tile('pte', n ? `${near(new Date(n.start)).replace('Ngày mai', 'Mai')} ${hm(new Date(n.start))}` : 'Xếp lịch'), tile('hoc', 'Sắp có'), tile('tien', `Tháng ${now.getMonth() + 1}`)),
     h('div', { className: 'rounds' }, round('hang.jpg', '30% 88%', 'Việc', left ? `còn ${left}` : 'trống', () => $('#viec').scrollIntoView({ block: 'center' })), round('lam.jpg', '12% 62%', 'Ghi chú', db.notes.length ? `${db.notes.length} tờ` : 'viết đi', () => go('ghi')), round('xong.jpg', '42% 42%', 'Muốn mua', want ? `${want} món` : 'chưa có', () => { go('tien'); $('#muon').scrollIntoView({ block: 'center' }); })),
     dates.length ? h('div', { className: 'split' }, dates.map(([name, d]) => h('div', {}, h('span', {}, name), h('b', {}, d ? `${d} ngày` : 'Hôm nay')))) : null,
     h('section', { className: 'banner' + (open ? ' open' : '') }, h('div', {}, h('h2', {}, 'Tử vi hôm nay'), starText ? (open ? starText.map(([a, b]) => h('p', {}, h('b', {}, a + ': '), b)) : h('p', { className: 'soft plan' }, starText[0][1])) : h('p', { className: 'soft' }, 'Hết tử vi viết sẵn rồi.'),
-      starText && h('button', { type: 'button', 'aria-expanded': String(open), onclick: () => { starOpen = open ? '' : key; draw(); } }, open ? 'Gấp lại' : 'Đọc')), !open && h('img', { src: 'xong.jpg', alt: '' })),
+      starText && h('button', { type: 'button', 'aria-expanded': String(open), onclick: () => { starOpen = open ? '' : key; draw(); } }, open ? 'Gấp lại' : 'Đọc')), !open && h('img', { src: theme().star ? `dan/${themeId()}/${theme().star}.webp` : art('xong.jpg'), alt: '' })),
     taskCard, nextCard, week, count)];
 };
 
@@ -327,13 +334,13 @@ const wideHome = ({ now, key, n, line, left, src, alt, taskCard, star, counts, n
   const busy = [...Array(7)].map((_, i) => plus(now, i)).map((d) => [d, onDay(dayKey(d)).filter((x) => x.kind !== 'cd' && x.kind !== 'off')]).filter((x) => x[1].length);
   const more = sessions().filter((s) => s.state !== 'nghi' && s.state !== 'day' && new Date(s.end) > now).length;
   return [h('div', { className: 'around' },
-    h('div', { className: `scene ${place}` }, h('img', { src, alt, style: `object-position:${pos}` }),
+    h('div', { className: `scene ${place}` }, h('img', { src: art(src), alt, style: `object-position:${pos}` }), extra(),
       h('div', { className: 'card hello' }, h('h1', {}, `Chào buổi ${part}, ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`), h('p', { className: 'soft' }, `${DAYS[now.getDay()]} ${dm(now)}. ${line}${left ? ` Còn ${left} việc.` : ''}`))),
     h('section', { className: 'card a-cal' },
       h('div', {}, h('h2', {}, `Tháng ${now.getMonth() + 1}`), h('div', { className: 'mini' }, ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((x) => h('small', {}, x)), [...Array(total)].map((_, i) => cell(plus(start, i))))),
       h('div', {}, h('h2', {}, 'Đếm ngược'), h('ul', {}, counts), h('details', { className: 'plus' }, h('summary', {}, 'Thêm ngày đếm'), h('form', { className: 'cdadd', onsubmit: addCount }, name, date, h('button', {}, 'Thêm'))), stk('count', 'low'))),
     h('section', { className: 'card a-next' }, h('h2', {}, 'Buổi dạy tới'), n
-      ? [h('div', { className: 'lesson' }, h('img', { src: 'hang.jpg', alt: '' }), h('div', {}, h('p', {}, h('b', {}, near(new Date(n.start))), `, ${span(n)}`), h('p', { className: 'soft plan' }, planText(n)), h('button', { type: 'button', onclick: () => go('pte') }, 'Mở bài dạy'))),
+      ? [h('div', { className: 'lesson' }, h('img', { src: art('hang.jpg'), alt: '' }), h('div', {}, h('p', {}, h('b', {}, near(new Date(n.start))), `, ${span(n)}`), h('p', { className: 'soft plan' }, planText(n)), h('button', { type: 'button', onclick: () => go('pte') }, 'Mở bài dạy'))),
         fileLinks(n), n.prep && h('p', { className: 'prep' }, h('b', {}, 'Chuẩn bị: '), n.prep),
         h('p', { className: 'foot' }, `Còn ${more} buổi nữa là hết khoá`)]
       : h('p', { className: 'soft' }, 'Chưa có buổi nào sắp tới.')),
@@ -450,7 +457,7 @@ const pte = () => {
       db.links.length ? h('section', { className: 'card' }, h('h2', {}, 'File của lớp'), h('div', { className: 'links' }, db.links.filter((l) => /^https:\/\//.test(l.url)).map((l) => h('a', { className: 'link ghost', href: l.url, target: '_blank', rel: 'noopener' }, l.name)))) : null))];
 };
 
-const soon = (title, img, pos, text) => () => [h('div', { className: 'soon' }, h('div', {}, h('h1', {}, title), h('p', { className: 'soft' }, 'Phòng này chưa dọn xong.')), h('img', { src: img, alt: 'Mon và Bèo', style: `object-position:${pos}` }), h('p', {}, text))];
+const soon = (title, img, pos, text) => () => [h('div', { className: 'soon' }, h('div', {}, h('h1', {}, title), h('p', { className: 'soft' }, 'Phòng này chưa dọn xong.')), h('img', { src: art(img), alt: theme().alt || 'Mon và Bèo', style: `object-position:${pos}` }), h('p', {}, text))];
 
 // --- Cài đặt
 // --- Ghi chú
@@ -527,7 +534,7 @@ const money = () => {
   const none = (t) => h('p', { className: 'soft' }, t);
   const wName = h('input', { className: 'keep', placeholder: 'Món gì', 'aria-label': 'Món muốn mua', maxLength: 120 }), wPrice = h('input', { className: 'keep', placeholder: cur === 'AUD' ? 'Giá ($)' : 'Giá', 'aria-label': 'Giá', autocomplete: 'off' });
   const label = (x) => (x.kind === 'chi' ? x.cat : x.kind === 'thu' ? 'Thu' : 'Để dành');
-  return [h('section', { className: 'card cash-top' }, h('img', { src: 'xong.jpg', alt: 'Mon và Bèo nằm ôm nhau' }), h('div', {}, h('h1', {}, `Tiền của ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`), h('p', { className: 'soft' }, days == null ? `Tháng ${m}/${y}` : days ? `Tháng này còn ${days} ngày` : 'Hôm nay là ngày cuối tháng')),
+  return [h('section', { className: 'card cash-top' }, h('img', { src: art('xong.jpg'), alt: 'Mon và Bèo nằm ôm nhau' }), h('div', {}, h('h1', {}, `Tiền của ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`), h('p', { className: 'soft' }, days == null ? `Tháng ${m}/${y}` : days ? `Tháng này còn ${days} ngày` : 'Hôm nay là ngày cuối tháng')),
       h('div', { className: 'tools' }, segment('Loại tiền', cur, [['VND', 'VND'], ['AUD', 'AUD']], (v) => { cashEdit = null; setPref('tien', v); }),
         h('div', { className: 'when' }, h('button', { type: 'button', className: 'quiet', 'aria-label': 'Tháng trước', onclick: () => move(-1) }, icon('M15 6l-6 6 6 6')), h('b', {}, `Tháng ${m}${y === new Date().getFullYear() ? '' : `/${y}`}`), h('button', { type: 'button', className: 'quiet', 'aria-label': 'Tháng sau', onclick: () => move(1) }, icon('M9 6l6 6-6 6'))),
         !cashEdit && h('button', { type: 'button', onclick: () => cashOpen({}) }, 'Ghi khoản mới'))),
@@ -597,12 +604,12 @@ const buildMenu = (small) => {
   const item = ([k, [name, path]]) => { const b = h('button', { type: 'button', className: 'item', title: small ? '' : name, onclick: () => { menuBox.close(); go(k); } }, mark(k), h('span', {}, name)); if (k === room) b.setAttribute('aria-current', 'page'); return b; };
   const all = Object.entries(ROOMS), slim = root.menu === 'gon';
   return h('div', { className: 'menu' },
-    h('button', { type: 'button', className: 'me', 'aria-label': `${db.name}, mở cài đặt`, onclick: () => { menuBox.close(); go('cai-dat'); } }, h('img', { src: 'mon.jpg', alt: '' }), h('span', {}, h('b', {}, db.name), h('small', {}, 'Nhà của Mon & Bèo'))),
+    h('button', { type: 'button', className: 'me', 'aria-label': `${db.name}, mở cài đặt`, onclick: () => { menuBox.close(); go('cai-dat'); } }, h('img', { src: art('mon.jpg'), alt: '' }), h('span', {}, h('b', {}, db.name), h('small', {}, 'Nhà của Mon & Bèo'))),
     h('nav', { 'aria-label': 'Các phòng' }, all.filter(([k]) => k !== 'cai-dat').map(item), h('hr'), item(all.find(([k]) => k === 'cai-dat'))),
     !small && h('button', { type: 'button', className: 'item', style: 'color:var(--soft)', title: slim ? 'Mở rộng menu' : '', 'aria-label': slim ? 'Mở rộng menu' : 'Thu gọn menu', onclick: () => setPref('menu', slim ? 'chu' : 'gon') }, icon(slim ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'), h('span', {}, 'Thu gọn')),
-    h('small', { className: 'ver' }, 'Bản xài thử 0.9'));
+    h('small', { className: 'ver' }, 'Bản 1.0'));
 };
-const drawNav = () => { $('#side').replaceChildren(buildMenu(false)); $('#bar-name').textContent = ROOMS[room][0]; };
+const drawNav = () => { $('#side').replaceChildren(buildMenu(false)); $('#bar-name').textContent = ROOMS[room][0]; $('#bar-me img').src = art('mon.jpg'); };
 $('#open-menu').onclick = () => { menuBox.replaceChildren(buildMenu(true)); menuBox.showModal(); $('[aria-current]', menuBox)?.focus(); };
 $('#bar-me').onclick = () => go('cai-dat');
 menuBox.addEventListener('click', (e) => { if (e.target === menuBox) { const r = menuBox.getBoundingClientRect(); if (e.clientX > r.right) menuBox.close(); } });
