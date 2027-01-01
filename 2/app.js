@@ -223,9 +223,10 @@ const driveCard = () => {
 // --- Light, dark or whatever the phone says
 const getMode = () => { try { return localStorage.getItem(KEY + '-mau') || ''; } catch { return ''; } };
 let mode = getMode();
-const applyMode = () => { if (mode) document.documentElement.dataset.mode = mode; else delete document.documentElement.dataset.mode; };
+const applyMode = () => { if (mode) document.documentElement.dataset.mode = mode; else delete document.documentElement.dataset.mode; markDark(); };
+const markDark = () => { const now = isDark() ? 'co' : 'khong'; if (document.documentElement.dataset.toi === now) return false; document.documentElement.dataset.toi = now; setLogo(); return true; };
 const isDark = () => {
-  const set = mode || document.documentElement.dataset.theme;
+  const shown = getComputedStyle(document.documentElement).colorScheme, set = mode || (shown === 'dark' || shown === 'light' ? shown : document.documentElement.dataset.theme);
   return set ? set === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 };
 // Every picture of the two dogs: when it suits the day, where to look on a phone, where on a wide screen, and a greeting low or high
@@ -247,7 +248,7 @@ const pickNow = () => {
 };
 const picture = () => { const f = pickNow(); return [f, PICS[f][1], PICS[f][4]]; };
 const nextPicture = () => { const l = Object.keys(PICS), at = l.indexOf(pickNow()); local_('tranh', { day: dayKey(), file: l[(at + 1) % l.length] }); draw(); $('.doi')?.focus(); };
-const swapButton = () => (theme().art ? null : h('button', { type: 'button', className: 'doi', 'aria-label': 'Đổi tranh', title: 'Đổi tranh', onclick: nextPicture }, pic('i08', '') || icon('M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5')));
+const swapButton = () => (theme().art || theme().duo ? null : h('button', { type: 'button', className: 'doi', 'aria-label': 'Đổi tranh', title: 'Đổi tranh', onclick: nextPicture }, (theme().icons && pic('i08', '')) || icon('M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5')));
 
 const sessions = () => [...db.sessions].sort((a, b) => a.start < b.start ? -1 : 1);
 const nextOne = () => sessions().find((s) => s.state !== 'nghi' && s.state !== 'day' && new Date(s.end) > new Date());
@@ -279,14 +280,14 @@ const THEMES = {
   'mon-beo': { name: 'Mon & Bèo', face: 's14',
     stickers: { idle: 's18', todo: 's06', done: 's08', peek: 's15', week: 's14', star: 's17', count: 's12', free: 's18', pte: 's10', settings: 's01', notes: 's16', noNotes: 's07', rich: 's03', broke: 's05', wish: 's11', sulk: 's02', tired: 's04', side: 's09', kiss: 's13' },
     icons: { nha: 'i01', lich: 'i03', ghi: 'i11', hoc: 'i04', lam: 'i02', tien: 'i06', doi: 'i09', tuvi: 'i10' } },
-  'tra-quan': { name: 'Trà quán', face: 'pot', seal: ' ', alt: 'Lầu gác mái ngói bên núi và sông',
-    art: { 'mon.jpg': 'cup', 'hang.jpg': 'books', 'poster.webp': 'poster' }, day: 'ngay', night: 'dem', rounds: ['scroll', 'letter', 'bundle'], star: 'moon',
-    stickers: { idle: 'cup', todo: 'ink', done: 'lantern', peek: 'pot', week: 'crane', star: 'moon', count: 'lantern', free: 'umbrella', pte: 'fan', settings: 'lock', notes: 'scroll', noNotes: 'scroll', rich: 'pouch', broke: 'bowl', wish: 'bundle', sulk: 'ink', tired: 'lantern', side: 'pot', kiss: 'cup' },
-    icons: { nha: 'house', lich: 'cal', ghi: 'letter', hoc: 'books', lam: 'bell', tien: 'coins', doi: 'scroll', tuvi: 'moon' } },
+  'hien-nha': { name: 'Hiên nhà', face: 'i32', plain: true, home: true, alt: 'Tranh mực cảnh xưa xứ Huế',
+    duo: { 'mon.jpg': ['avt', 'avtoi'], 'lam.jpg': ['truc', 'p_truc'], 'hang.jpg': ['nhavuon', 'p_sach'], 'heo.jpg': ['quat', 'p_hong'], 'duoi.jpg': ['hanhlang', 'p_nui'], 'khuya.jpg': ['binhmai', 'p_tra'], 'chan.jpg': ['lan', 'p_trang'], 'thuyen.jpg': ['en', 'p_hac'], 'day.jpg': ['nhavuon', 'p_muc'], 'thu.jpg': ['quat', 'p_lua'], 'tet.jpg': ['binhmai', 'p_hoamai'], 'sinh-nhat.jpg': ['cuc', 'p_hong'], 'ra-truong.jpg': ['rong', 'p_ngomon'], 'ngu-guc.jpg': ['denlong', 'p_hien'] },
+    stickers: { idle: 'i34', todo: 'i12', done: 'i32', peek: 'i33', week: 'i14', star: 'i31', count: 'i36', free: 'i35', pte: 'i15', settings: 'i10', notes: 'i11', noNotes: 'i21', rich: 'i24', broke: 'i23', wish: 'i26', sulk: 'i08', tired: 'i30', side: 'i28', kiss: 'i05' },
+    icons: { nha: 'i07', lich: 'i13', ghi: 'i12', hoc: 'i20', lam: 'i17', tien: 'i24', doi: 'i28', tuvi: 'i27' } },
   gon: { name: 'Gọn' },
 };
 const theme = () => THEMES[themeId()];
-const art = (f) => { const t = theme(); return t.art ? `dan/${themeId()}/${t.art[f] || (isDark() ? t.night : t.day)}.webp` : f; };
+const art = (f) => { const t = theme(); if (t.duo) { const p = t.duo[f] || ['congtron', 'p_hien']; return `dan/hien-nha/${p[+isDark()]}.webp`; } return t.art ? `dan/${themeId()}/${t.art[f] || (isDark() ? t.night : t.day)}.webp` : f; };
 const extra = () => (THEMES[themeId()].seal ? [h('i', { className: 'canh', 'aria-hidden': 'true' }), h('b', { className: 'seal', 'aria-hidden': 'true' }, THEMES[themeId()].seal)] : null);
 const themeId = () => (THEMES[pref('bo')] ? pref('bo') : 'mon-beo');
 // Only there for looks, so screen readers skip them
@@ -350,6 +351,19 @@ const home = () => {
 let starOpen = '';
 const nextDates = (key) => [...db.counts.filter((c) => c.date).map((c) => [c.name, c.date]), ...db.events.filter((e) => e.allDay).map((e) => [e.name, eventDays(e)[0]])]
   .filter((x) => x[1] >= key).sort((a, b) => (a[1] < b[1] ? -1 : 1)).slice(0, 2).map(([name, d]) => [name, Math.round((fromKey(d) - fromKey(key)) / 864e5)]);
+// --- Hiên nhà: phần đầu trang Nhà, ba kiểu bố cục
+const KIEUS = [['a', 'Cổng tròn'], ['b', 'Tranh cuộn'], ['c', 'Tứ bình']], kieu = () => (KIEUS.some(([k]) => k === pref('kieu')) ? pref('kieu') : 'a');
+const ink = (k) => `dan/hien-nha/${k}${isDark() ? '-toi' : ''}.webp`;
+const SCROLL = [['damsuong', 'Đầm sương buổi sớm'], ['ngomon', 'Ngọ Môn giữa trưa'], ['truongtien', 'Cầu Trường Tiền buổi chiều'], ['caungoi', 'Cầu ngói Thanh Toàn lúc tối']];
+const hienTop = (now, line, sub, wide_) => {
+  const t = now.getHours() + now.getMinutes() / 60, part = t < 5 || t >= 19 ? 3 : t < 11 ? 0 : t < 15 ? 1 : 2, at = t < 5 ? 1 : Math.min(1, (t - 5) / 18);
+  const words = h('div', { className: 'hn-chu' }, h('b', { className: 'hn-so' }, String(now.getDate())), h('div', {}, h('h1', {}, DAYS[now.getDay()], h('span', {}, `tháng ${now.getMonth() + 1}`)), h('p', {}, line), sub && h('p', { className: 'soft' }, sub), wide_ && clockLine()));
+  if (kieu() === 'a') { const [k, alt, pos] = [['congtron', 'Cổng tròn nhìn ra vườn sứ', '56% 54%'], ['nhavuon', 'Cửa sổ nhà vườn buổi trưa', '50% 50%'], ['hanhlang', 'Hành lang nắng chiều', '60% 50%'], ['denlong', 'Đèn lồng dưới mái hiên', '50% 50%']][part]; return h('div', { className: `hn hn-a p${part}` }, h('div', { className: 'hn-cong' }, h('img', { src: ink(k), alt, style: `object-position:${pos}` })), words); }
+  if (kieu() === 'c') return h('div', { className: 'hn hn-c' }, words, h('div', { className: 'hn-binh' }, [['moclan', 'lich', 'Lịch', '46% 60%'], ['truc', 'hoc', 'Đi học', '86% 50%'], ['cuc', 'lam', 'Đi làm', '48% 50%'], ['lan', 'tien', 'Tài chính', '66% 40%']].map(([k, to, name, pos]) => h('button', { type: 'button', onclick: () => go(to) }, h('img', { src: ink(k), alt: '', style: `object-position:${pos}` }), h('b', {}, name)))));
+  const roll = h('div', { className: 'hn-cuon', tabIndex: 0, role: 'group', 'aria-label': `Tranh cuộn theo giờ, đang tới ${SCROLL[part][1]}` }, h('div', {}, SCROLL.map(([k, alt]) => h('img', { src: ink(k), alt }))));
+  const put = () => { roll.scrollLeft = at * (roll.scrollWidth - roll.clientWidth); }; requestAnimationFrame(put); for (const i of roll.querySelectorAll('img')) i.onload = put;
+  return h('div', { className: 'hn hn-b' }, words, h('div', { className: 'hn-khung' }, roll), h('div', { className: 'hn-gio', 'aria-hidden': 'true' }, h('i', { style: `left:${at * 100}%` }), ['Sớm', 'Trưa', 'Chiều', 'Tối'].map((x, i) => h('span', { className: i === part ? 'nay' : '' }, x))));
+};
 const phoneHome = ({ now, key, n, left, src, pos, alt, taskCard, nextCard, week, count, s }) => {
   const teach = sessions().find((x) => dayKey(new Date(x.start)) === key && x.state !== 'nghi');
   const ev = db.events.filter((e) => !e.off && eventDays(e)[1] >= key).sort((a, b) => (eventDays(a)[0] < eventDays(b)[0] ? -1 : 1))[0];
@@ -366,7 +380,7 @@ const phoneHome = ({ now, key, n, left, src, pos, alt, taskCard, nextCard, week,
       starText?.length > 0 && h('button', { type: 'button', 'aria-expanded': String(open), onclick: () => { starOpen = open ? '' : key; draw(); } }, open ? 'Gấp lại' : 'Đọc')), !open && h('img', { src: theme().star ? `dan/${themeId()}/${theme().star}.webp` : art('chan.jpg'), alt: '' })),
   };
   return [h('div', { className: 'phone' },
-    h('div', { className: 'poster' }, h('h1', {}, h('span', {}, DAYS[now.getDay()]), h('span', {}, `tháng ${now.getMonth() + 1}`)), h('p', { className: 'soft' }, teach ? `Dạy PTE ${span(teach)}` : 'Hôm nay không có lớp'), h('b', { className: 'num' }, String(now.getDate())), extra(), THEMES[themeId()].art ? h('img', { className: 'cutout', src: art('poster.webp'), alt: 'Khay trà có ấm, chén, bánh và cành hoa' }) : h('img', { src, alt, style: `object-position:${pos}` }), swapButton()),
+    theme().home ? hienTop(now, teach ? `Dạy PTE ${span(teach)}` : 'Hôm nay không có lớp') : h('div', { className: 'poster' }, h('h1', {}, h('span', {}, DAYS[now.getDay()]), h('span', {}, `tháng ${now.getMonth() + 1}`)), h('p', { className: 'soft' }, teach ? `Dạy PTE ${span(teach)}` : 'Hôm nay không có lớp'), h('b', { className: 'num' }, String(now.getDate())), extra(), THEMES[themeId()].art ? h('img', { className: 'cutout', src: art('poster.webp'), alt: 'Khay trà có ấm, chén, bánh và cành hoa' }) : h('img', { src, alt, style: `object-position:${pos}` }), swapButton()),
     clockLine(), petRow(), quickBar(), startCard(), homeShown().map((k) => parts[k]?.()))];
 
 };
@@ -396,7 +410,7 @@ const wideHome = ({ now, key, n, line, left, src, alt, taskCard, star, counts, n
     ghi: () => h('section', { className: 'card a-note' }, h('h2', {}, 'Ghi nhanh'), quickNote()),
     tuan: () => h('section', { className: 'card a-soon' }, stk('week', 'sit'), h('h2', {}, '7 ngày tới'), busy.length ? busy.map(([d, xs]) => h('div', { className: 'day' + (dayKey(d) === key ? ' now' : '') }, h('b', {}, `${SHORT[d.getDay()]} ${dm(d)}`), h('div', {}, xs.map((x) => h('div', {}, x.kind === 'pte' ? `PTE ${hm(new Date(x.at))}` : x.time ? `${x.name}, ${x.time.slice(0, 5)}` : x.name))))) : h('p', { className: 'soft' }, 'Tuần này trống.')),
   };
-  const scene = h('div', { className: `scene ${place}` }, h('img', { src: art(src), alt, style: `object-position:${pos}` }), extra(), swapButton(),
+  const scene = theme().home ? hienTop(now, `Chào buổi ${part}, ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`, `${line}${left ? ` Còn ${left} việc.` : ''}`, true) : h('div', { className: `scene ${place}` }, h('img', { src: art(src), alt, style: `object-position:${pos}` }), extra(), swapButton(),
     h('div', { className: 'card hello' }, h('h1', {}, `Chào buổi ${part}, ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`), h('p', { className: 'soft' }, `${DAYS[now.getDay()]} ${dm(now)}. ${line}${left ? ` Còn ${left} việc.` : ''}`), petSay() && h('p', { className: 'say' }, petSay()), clockLine()));
   // Her own order needs a looser grid than the drawn one, so the picture stays left and the cards stack beside it
   if (db.home) return [quickBar(), startCard(), h('div', { className: 'around mine' }, scene, h('div', { className: 'mylist' }, homeShown().map((k) => parts[k]?.())))];
@@ -444,7 +458,7 @@ const cashBox = (label, value, hint = '', curOf = () => 'VND') => {
   return { box: h('div', {}, field(label, i), say), input: i, get value() { return i.value.trim() ? amountOf(i.value, curOf()) : 0; }, redo: () => i.dispatchEvent(new Event('input')) };
 };
 const cleanUrl = (raw) => { let u = raw.trim(); if (/^[\w-]+(\.[\w-]+)+\//.test(u)) u = 'https://' + u; try { return new URL(u).protocol === 'https:' ? u : ''; } catch { return ''; } };
-const kindPic = (t) => pic({ 'mon-beo': { hoc: 'i04', lam: 'i05', pte: 'i02', rieng: 'i07' }, 'tra-quan': { hoc: 'books', lam: 'brushes', pte: 'bell', rieng: 'letter' } }[themeId()]?.[t], 'kp');
+const kindPic = (t) => pic({ 'mon-beo': { hoc: 'i04', lam: 'i05', pte: 'i02', rieng: 'i07' }, 'hien-nha': { hoc: 'i20', lam: 'i11', pte: 'i15', rieng: 'i32' } }[themeId()]?.[t], 'kp');
 
 // What a day holds, in one shape for all three views
 const timed = (x) => x.s != null;
@@ -777,10 +791,10 @@ const stars = () => {
   const nav = h('div', { className: 'move' }, h('button', { type: 'button', className: 'ghost', 'aria-label': 'Ngày trước', onclick: () => { starDay = shift(k, -1); draw(); } }, icon('M15 6l-6 6 6 6')), h('button', { type: 'button', className: 'ghost', disabled: here, onclick: () => { starDay = dayKey(); draw(); } }, 'Hôm nay'), h('button', { type: 'button', className: 'ghost', 'aria-label': 'Ngày sau', onclick: () => { starDay = shift(k, 1); draw(); } }, icon('M9 6l6 6-6 6')));
   const num = (n, a, t) => h('li', { className: 'row num2' }, h('i', {}, String(n)), h('span', {}, h('b', {}, a), h('small', {}, t))), kv = (a, c) => h('li', { className: 'row' }, h('span', {}, a), h('b', {}, c)), noB = () => h('section', { className: 'card' }, h('h2', {}, 'Chưa có ngày sinh'), h('p', { className: 'soft' }, 'Nhập một lần là em tự tính mỗi ngày.'), h('div', { className: 'btns' }, h('button', { type: 'button', onclick: birthForm }, 'Nhập ngày sinh')));
   const pages = {
-    ngay: () => [h('section', { className: 'card' }, h('div', { className: 'lr' }, h('h2', {}, 'Ba câu cho ngày này'), pic({ 'mon-beo': 'i10', 'tra-quan': 'moon' }[themeId()], 'moonp')), s ? h('ul', {}, [[b ? `Con giáp, tuổi ${lunar(b).year.split(' ')[1]}` : 'Con giáp', s.cg], [b ? `Cung ${signOf(b)}` : 'Cung', s.cung], ['Lá số', s.ls]].filter((x) => x[1]).map(([a, t]) => h('li', { className: 'row' }, h('span', {}, h('b', {}, a), h('br'), t)))) : h('p', { className: 'soft' }, 'Ngày này chưa có câu nào viết sẵn.'), h('div', { className: 'lr foot2' }, h('span', {}, h('b', {}, last && last >= dayKey() ? `Viết sẵn tới ${dm(fromKey(last))}` : 'Hết câu viết sẵn rồi'), h('br'), h('small', {}, 'Hết thì dán đợt mới')), h('button', { type: 'button', className: 'ghost', onclick: starPaste }, 'Dán đợt mới')))],
+    ngay: () => [h('section', { className: 'card' }, h('div', { className: 'lr' }, h('h2', {}, 'Ba câu cho ngày này'), pic({ 'mon-beo': 'i10', 'hien-nha': 'i30' }[themeId()], 'moonp')), s ? h('ul', {}, [[b ? `Con giáp, tuổi ${lunar(b).year.split(' ')[1]}` : 'Con giáp', s.cg], [b ? `Cung ${signOf(b)}` : 'Cung', s.cung], ['Lá số', s.ls]].filter((x) => x[1]).map(([a, t]) => h('li', { className: 'row' }, h('span', {}, h('b', {}, a), h('br'), t)))) : h('p', { className: 'soft' }, 'Ngày này chưa có câu nào viết sẵn.'), h('div', { className: 'lr foot2' }, h('span', {}, h('b', {}, last && last >= dayKey() ? `Viết sẵn tới ${dm(fromKey(last))}` : 'Hết câu viết sẵn rồi'), h('br'), h('small', {}, 'Hết thì dán đợt mới')), h('button', { type: 'button', className: 'ghost', onclick: starPaste }, 'Dán đợt mới')))],
     so: () => (b ? [h('section', { className: 'card hero2' }, h('div', {}, h('p', {}, 'Số chủ đạo'), h('p', { className: 'huge' }, String(oneDigit(digits(b)))), h('p', {}, WHO[oneDigit(digits(b))])), stk('done')), h('section', { className: 'card' }, h('h2', {}, 'Con số theo ngày'), h('ul', {}, num(dy, `${here ? 'Hôm nay' : 'Ngày'}, ${dm(fromKey(k))}`, DO[dy]), num(mo, `Tháng ${+k.slice(5, 7)}`, DO[mo]), num(yr, `Năm ${y}`, DO[yr]))),
       h('section', { className: 'card' }, h('h2', {}, 'Cách tính'), h('p', {}, 'Cộng hết các số trong ngày sinh, cộng tiếp tới khi còn một số.'), h('p', { className: 'sumline' }, `${b.split('-').reverse().join('').split('').join(' + ')} = ${digits(b)}${digits(b) > 9 ? `, còn ${oneDigit(digits(b))}` : ''}`), h('div', { className: 'lr' }, h('span', {}, h('b', {}, 'Ngày sinh'), h('br'), b.split('-').reverse().join('/')), h('button', { type: 'button', className: 'ghost', onclick: birthForm }, 'Đổi')))] : [noB()]),
-    am: () => [h('section', { className: 'card hero2' }, h('div', {}, h('p', {}, 'Âm lịch'), h('p', { className: 'huge' }, `${am.d} tháng ${moonMonth(am.m)}${am.leap ? ' nhuận' : ''}`), h('p', {}, `Ngày ${am.day}, năm ${am.year}`)), pic({ 'mon-beo': 'i10', 'tra-quan': 'moon' }[themeId()], 'stk')), h('section', { className: 'card' }, h('h2', {}, 'Giờ tốt trong ngày'), h('ul', {}, goodHours(k).map(([a, c]) => kv(a < 11 ? 'Sáng' : a < 13 ? 'Trưa' : a < 17 ? 'Chiều' : 'Tối', `${a}:00 – ${c}:00`)))),
+    am: () => [h('section', { className: 'card hero2' }, h('div', {}, h('p', {}, 'Âm lịch'), h('p', { className: 'huge' }, `${am.d} tháng ${moonMonth(am.m)}${am.leap ? ' nhuận' : ''}`), h('p', {}, `Ngày ${am.day}, năm ${am.year}`)), pic({ 'mon-beo': 'i10', 'hien-nha': 'i30' }[themeId()], 'stk')), h('section', { className: 'card' }, h('h2', {}, 'Giờ tốt trong ngày'), h('ul', {}, goodHours(k).map(([a, c]) => kv(a < 11 ? 'Sáng' : a < 13 ? 'Trưa' : a < 17 ? 'Chiều' : 'Tối', `${a}:00 – ${c}:00`)))),
       h('section', { className: 'card' }, h('h2', {}, 'Sắp tới'), h('ul', {}, moons(k).map(([d, t]) => kv(t, title(d)))), toggle('Hiện trong Lịch', 'Mùng 1 và Rằm', db.moon !== false, (x) => { db.moon = x; save(); }))],
   };
   const col = (t, p) => h('div', { className: 'c2' }, h('h2', {}, t), p());
@@ -1007,7 +1021,7 @@ const remindNow = () => {
   markSeen(fresh); popBox.dataset.id = x.id;
   popBox.replaceChildren(stk(x.base.startsWith('hoi-') ? 'side' : x.late ? 'sulk' : 'peek'), h('div', { className: 'nt' }, h('b', {}, x.name), h('p', {}, x.sub + (more ? `. Còn ${more} thứ nữa.` : ''))), h('div', { className: 'btns' }, h('button', { type: 'button', onclick: () => { shut(); more ? dueSheet() : x.open(); } }, more ? 'Xem hết' : 'Xem'), h('button', { type: 'button', className: 'quiet', onclick: shut }, 'Biết rồi')));
   popBox.hidden = false;
-  if (canNotify() && Notification.permission === 'granted') for (const y of fresh.slice(0, 3)) navigator.serviceWorker?.ready.then((w) => w.showNotification(y.name, { body: y.sub, tag: y.id, icon: 'icon-192.png' })).catch(() => {});
+  if (canNotify() && Notification.permission === 'granted') for (const y of fresh.slice(0, 3)) navigator.serviceWorker?.ready.then((w) => w.showNotification(y.name, { body: y.sub, tag: y.id, icon: logoFile(192) })).catch(() => {});
 };
 // Inside claude.ai the frame does not pass notifications on, so the button only shows on the app's own site
 const canNotify = () => 'Notification' in window && !window.claude;
@@ -1242,19 +1256,19 @@ const homeOrder = () => { const o = (db.home?.order || HOME0).filter((k) => HOME
 const homeOn = (k) => !(db.home?.hide || []).includes(k), homeShown = () => homeOrder().filter(homeOn);
 const homeSet = (order, hide, at) => { change('Đã xếp lại trang Nhà', () => { db.home = { order, hide }; }); $(at)?.focus(); };
 const homeCard = () => { const o = homeOrder(), hide = db.home?.hide || []; return h('section', { className: 'card' }, h('h2', {}, 'Trang Nhà'), h('p', { className: 'soft' }, 'Bấm mũi tên để đổi chỗ, gạt nút để ẩn hay hiện.'), h('ul', { className: 'hm' }, o.map((k, i) => h('li', {}, h('button', { type: 'button', className: 'quiet', id: `len-${k}`, disabled: !i, 'aria-label': `Đưa ${HOME[k]} lên`, onclick: () => { const n = [...o]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; homeSet(n, hide, `#len-${k}`); } }, icon('M6 15l6-6 6 6')), h('button', { type: 'button', className: 'quiet', id: `xuong-${k}`, disabled: i === o.length - 1, 'aria-label': `Đưa ${HOME[k]} xuống`, onclick: () => { const n = [...o]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; homeSet(n, hide, `#xuong-${k}`); } }, icon('M6 9l6 6 6-6')), h('label', { htmlFor: `hien-${k}` }, HOME[k], ONLY[k] && h('small', {}, `Chỉ có trên ${ONLY[k]}`)), h('input', { type: 'checkbox', className: 'sw', id: `hien-${k}`, checked: !hide.includes(k), onchange: (e) => homeSet(o, e.target.checked ? hide.filter((x) => x !== k) : [...hide, k], `#hien-${k}`) })))),
-  toggle('Mon và Bèo nói chuyện', 'Khen khi nộp bài, dạy xong, hết việc', db.pets !== false, (x) => change(x ? 'Mon và Bèo nói lại rồi' : 'Mon và Bèo im lặng', () => { db.pets = x; })), db.home ? h('div', { className: 'btns' }, h('button', { type: 'button', className: 'quiet', onclick: () => change('Trang Nhà về như cũ', () => { delete db.home; }) }, 'Về như cũ')) : null); };
+  toggle(theme().plain ? 'Lời nhắn ở trang Nhà' : 'Mon và Bèo nói chuyện', 'Khen khi nộp bài, dạy xong, hết việc', db.pets !== false, (x) => change(theme().plain ? (x ? 'Đã bật lời nhắn' : 'Đã tắt lời nhắn') : x ? 'Mon và Bèo nói lại rồi' : 'Mon và Bèo im lặng', () => { db.pets = x; })), db.home ? h('div', { className: 'btns' }, h('button', { type: 'button', className: 'quiet', onclick: () => change('Trang Nhà về như cũ', () => { delete db.home; }) }, 'Về như cũ')) : null); };
 
 // --- Mon và Bèo
 const lastSeen = local_('lan-cuoi'), awayDays = lastSeen ? gap(lastSeen, dayKey()) : 0; local_('lan-cuoi', dayKey());
 const petMood = () => {
   const now = dayKey(), late = allDue().filter((x) => x.late).length, today = tasksOn(now), open = today.filter((t) => !t.done).length, due = openWorks().find((w) => w.due && !isLate(w) && dayKey(new Date(w.due)) === now), t = new Date().getHours();
   if (awayDays >= 3) return ['kiss', 'Mừng cô chủ về nhà! Từ từ coi lại thôi, không gấp.'];
-  if (due) return ['todo', `Hôm nay nộp ${due.name}, tụi em ngồi canh cho.`];
+  if (due) return ['todo', `Hôm nay nộp ${due.name}, ${theme().plain ? 'mình canh giờ nha' : 'tụi em ngồi canh cho'}.`];
   if (late) return ['peek', `Có ${late} thứ trễ rồi, mình gỡ từng cái một nha.`];
-  if (today.length && !open) return ['idle', 'Hết việc hôm nay rồi, ra ôm tụi em đi!'];
+  if (today.length && !open) return ['idle', theme().plain ? 'Hết việc hôm nay rồi, pha ấm trà ngồi hiên thôi.' : 'Hết việc hôm nay rồi, ra ôm tụi em đi!'];
   if (db.cap && loads().weeks[0].sum > db.cap) return ['tired', 'Tuần này hơi nặng, nhớ nghỉ giữa giờ nha.'];
-  if (t >= 23 || t < 5) return ['idle', 'Khuya rồi, tụi em buồn ngủ rồi nè.'];
-  return open ? ['todo', `Còn ${open} việc, làm xong mình đi dạo nha.`] : ['rich', 'Hôm nay thảnh thơi, chơi với tụi em không?'];
+  if (t >= 23 || t < 5) return ['idle', theme().plain ? 'Khuya rồi, tắt đèn đi ngủ thôi.' : 'Khuya rồi, tụi em buồn ngủ rồi nè.'];
+  return open ? ['todo', `Còn ${open} việc, làm xong mình đi dạo nha.`] : ['rich', theme().plain ? 'Hôm nay thảnh thơi, ra hiên hóng gió nha.' : 'Hôm nay thảnh thơi, chơi với tụi em không?'];
 };
 const petSay = () => (db.pets === false ? '' : petMood()[1]);
 const petRow = () => { if (db.pets === false) return null; const [s, t] = petMood(); return h('div', { className: 'pet' }, stk(s), h('p', {}, t)); };
@@ -1421,7 +1435,7 @@ const money = () => {
         !db.wishes.length && none('Thích món gì thì ghi vô đây, để dành từ từ.'),
         h('form', { className: 'cdadd', onsubmit: (e) => { e.preventDefault(); const n = wPrice.value.trim() ? amountOf(wPrice.value, cur) : 0; if (!wName.value.trim()) { toast('Điền tên món giúp em nha.'); return; } if (!(n >= 0)) { toast('Giá này em chưa đọc được.'); return; } db.wishes.push({ id: uid(), name: wName.value.trim(), price: n, cur }); save(); draw(); } }, wName, wPrice, h('button', {}, 'Thêm')));
   if (moneyTab === 'muon') return [h('div', { className: 'wishp' }, wishCard())];
-  return [h('section', { className: 'card cash-top' }, h('img', { src: art('heo.jpg'), alt: 'Mon và Bèo canh heo đất' }), h('div', {}, h('h2', {}, `Tiền của ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`), h('p', { className: 'soft' }, days == null ? `Tháng ${m}/${y}` : days ? `Tháng này còn ${days} ngày` : 'Hôm nay là ngày cuối tháng')),
+  return [h('section', { className: 'card cash-top' }, h('img', { src: art('heo.jpg'), alt: theme().plain ? '' : 'Mon và Bèo canh heo đất' }), h('div', {}, h('h2', {}, `Tiền của ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`), h('p', { className: 'soft' }, days == null ? `Tháng ${m}/${y}` : days ? `Tháng này còn ${days} ngày` : 'Hôm nay là ngày cuối tháng')),
       h('div', { className: 'tools' }, segment('Loại tiền', cur, [['VND', 'VND'], ['AUD', 'AUD']], (v) => { cashEdit = null; setPref('tien', v); }),
         h('div', { className: 'when' }, h('button', { type: 'button', className: 'quiet', 'aria-label': 'Tháng trước', onclick: () => move(-1) }, icon('M15 6l-6 6 6 6')), h('b', {}, `Tháng ${m}${y === new Date().getFullYear() ? '' : `/${y}`}`), h('button', { type: 'button', className: 'quiet', 'aria-label': 'Tháng sau', onclick: () => move(1) }, icon('M9 6l6 6-6 6'))),
         !cashEdit && h('button', { type: 'button', onclick: () => cashOpen({}) }, 'Ghi khoản mới'))),
@@ -1444,7 +1458,15 @@ const money = () => {
 const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem(`${KEY}-${k}`) || ''; localStorage.setItem(`${KEY}-${k}`, v); } catch {} return ''; };
 const root = document.documentElement.dataset;
 // The side menu starts as icons only; 'chu' means the person asked for the names
-const showPrefs = () => { if (pref('co')) root.size = pref('co'); else delete root.size; root.menu = pref('menu') === 'chu' ? 'chu' : 'gon'; root.bo = themeId(); root.deco = THEMES[themeId()].stickers ? 'co' : 'khong'; };
+const showPrefs = () => { if (pref('co')) root.size = pref('co'); else delete root.size; root.menu = pref('menu') === 'chu' ? 'chu' : 'gon'; root.bo = themeId(); root.kieu = themeId() === 'hien-nha' ? kieu() : ''; root.deco = THEMES[themeId()].stickers && !THEMES[themeId()].plain ? 'co' : 'khong'; setLogo(); };
+const logoFile = (z) => (themeId() === 'mon-beo' ? `icon-${z}.png` : `logo/${themeId()}-${z}.png`);
+// The browser reads these when the app is added to a Home Screen or Dock, so the logo is the one of the theme in use at that time
+const setLogo = () => {
+  const q = (x) => document.querySelector(x), name = theme().plain ? theme().name : 'Mon & Bèo', icon_ = q('link[rel=icon]'); if (!icon_) return;
+  icon_.href = logoFile(192); q('link[rel=apple-touch-icon]').href = logoFile(180); q('link[rel=manifest]').href = themeId() === 'mon-beo' ? 'app.webmanifest' : `app-${themeId()}.webmanifest`;
+  q('meta[name=apple-mobile-web-app-title]').content = name; document.title = theme().plain ? name : 'Nhà của Mon & Bèo 2.0';
+  const bar = { 'hien-nha': ['#eddccb', '#2b241e'] }[themeId()] || ['#f9dce3', '#1b1a1d'], now = bar[+isDark()]; for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = now;
+};
 const setPref = (k, v) => { pref(k, v); showPrefs(); draw(); };
 const segment = (label, now, options, pick) => h('div', { className: 'seg', role: 'group', 'aria-label': label }, options.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(now === v), onclick: () => pick(v) }, t)));
 let sure = false;
@@ -1461,6 +1483,7 @@ const settings = () => {
     h('section', { className: 'card' }, h('h2', {}, 'Tên của cô chủ'), h('input', { id: 'my-name', 'aria-label': 'Tên', maxLength: 40, value: db.name, onchange: (e) => { db.name = e.target.value.trim() || EMPTY.name; save(); draw(); } })),
     h('section', { className: 'card' }, h('h2', {}, 'Giao diện'),
       h('h3', {}, 'Chủ đề'), themePicker(),
+      theme().home && [h('h3', {}, 'Kiểu trang Nhà'), segment('Kiểu trang Nhà', kieu(), KIEUS, (v) => setPref('kieu', v))],
       h('h3', {}, 'Màu'), segment('Màu', mode, [['', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']], (v) => { mode = v; pref('mau', v); applyMode(); draw(); }),
       h('h3', {}, 'Cỡ chữ'), segment('Cỡ chữ', pref('co'), [['', 'Vừa'], ['lon', 'Lớn']], (v) => setPref('co', v)),
       wide.matches && [h('h3', {}, 'Menu bên trái'), segment('Menu bên trái', root.menu, [['gon', 'Chỉ icon'], ['chu', 'Có chữ']], (v) => setPref('menu', v))]),
@@ -1492,7 +1515,7 @@ const buildMenu = (small) => {
   const item = ([k, [name, path]]) => { const b = h('button', { type: 'button', className: 'item', title: small ? '' : name, onclick: () => { menuBox.close(); go(k); } }, mark(k), h('span', {}, name)); if (k === room) b.setAttribute('aria-current', 'page'); return b; };
   const all = Object.entries(ROOMS), slim = root.menu === 'gon';
   return h('div', { className: 'menu' },
-    h('button', { type: 'button', className: 'me', 'aria-label': `${db.name}, mở cài đặt`, onclick: () => { menuBox.close(); go('cai-dat'); } }, h('img', { src: art('mon.jpg'), alt: '' }), h('span', {}, h('b', {}, db.name), h('small', {}, 'Nhà của Mon & Bèo'))),
+    h('button', { type: 'button', className: 'me', 'aria-label': `${db.name}, mở cài đặt`, onclick: () => { menuBox.close(); go('cai-dat'); } }, h('img', { src: art('mon.jpg'), alt: '' }), h('span', {}, h('b', {}, db.name), h('small', {}, theme().plain ? theme().name : 'Nhà của Mon & Bèo'))),
     (() => { const n = dues().length; return h('button', { type: 'button', className: 'item bellrow', 'aria-label': n ? `Nhắc hạn, ${n} thứ` : 'Nhắc hạn', title: small ? '' : 'Nhắc hạn', onclick: () => { menuBox.close(); dueSheet(); } }, icon('M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0'), h('span', {}, 'Nhắc hạn'), n ? h('i', { className: 'bdg' }, n) : null); })(),
     h('nav', { 'aria-label': 'Các phòng' }, GROUPS.map(([t, ks]) => h('div', { className: 'grp' }, h('small', {}, t), ks.map((k) => item([k, ROOMS[k]])))), h('hr'), item(all.find(([k]) => k === 'cai-dat'))),
     !small && h('button', { type: 'button', className: 'item', style: 'color:var(--soft)', title: slim ? 'Mở rộng menu' : '', 'aria-label': slim ? 'Mở rộng menu' : 'Thu gọn menu', onclick: () => setPref('menu', slim ? 'chu' : 'gon') }, icon(slim ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'), h('span', {}, 'Thu gọn')),
@@ -1518,7 +1541,8 @@ addEventListener('hashchange', () => { const k = location.hash.slice(1); if ((RO
 // A half-filled form is never redrawn under someone's hands
 const typing = () => (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && document.activeElement.type !== 'checkbox') || !!$('form.edit') || sheetBox.open || [...document.querySelectorAll('.keep')].some((e) => e.value);
 const wake = () => { if (!typing() && !menuBox.open) draw(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', wake);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { markDark(); wake(); });
+new MutationObserver(() => { if (markDark()) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] });
 wide.addEventListener('change', wake);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); if (Date.now() - lastOk > 15000) sync(); } else if (laterTimer) sync(); });
 addEventListener('online', sync);

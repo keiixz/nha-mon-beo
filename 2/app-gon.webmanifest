@@ -1,0 +1,29 @@
+{
+ "name": "Nhà của Mon & Bèo",
+ "short_name": "Mon & Bèo",
+ "lang": "vi",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#2c2a2e",
+ "theme_color": "#2c2a2e",
+ "icons": [
+  {
+   "src": "logo/gon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "logo/gon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "logo/gon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./"
+}
