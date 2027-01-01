@@ -1492,7 +1492,7 @@ const settings = () => {
       h('div', { className: 'btns' }, h('button', { type: 'button', onclick: copy }, 'Chép dữ liệu'), !window.claude && h('button', { type: 'button', className: 'ghost', onclick: file }, 'Tải file sao lưu'),
         h('label', { className: 'ghost pick' }, 'Mở file sao lưu', h('input', { type: 'file', accept: '.json,application/json', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) use(await f.text()); } }))),
       h('label', { htmlFor: 'b-text' }, 'Dán dữ liệu đã chép vào đây'), text, h('div', { className: 'btns' }, h('button', { type: 'button', className: 'ghost', onclick: () => use(text.value) }, 'Dùng dữ liệu vừa dán')), msg),
-    h('section', { className: 'card' }, h('h2', {}, 'Dọn sạch'), h('p', { className: 'soft' }, link ? 'Xoá hết việc, lịch, ghi chú và tiền, cả trên Drive.' : 'Xoá hết dữ liệu trong bản thử này. App đang dùng không bị gì.'),
+    h('section', { className: 'card' }, h('h2', {}, 'Dọn sạch'), h('p', { className: 'soft' }, link ? 'Xoá hết việc, lịch, ghi chú và tiền, cả trên Drive. Nhớ sao lưu trước.' : 'Xoá hết việc, lịch, ghi chú và tiền trong máy này. Nhớ sao lưu trước.'),
       h('div', { className: 'btns' }, sure ? [h('button', { type: 'button', onclick: () => { const old = db; db = { ...structuredClone(EMPTY), name: old.name, fixed: old.fixed }; sure = false; save(); draw(); toast('Đã xoá hết', () => { db = old; save(); draw(); }); } }, 'Xoá thật'), h('button', { type: 'button', className: 'ghost', onclick: () => { sure = false; draw(); } }, 'Thôi, giữ lại')]
         : h('button', { type: 'button', className: 'danger', onclick: () => { sure = true; draw(); } }, 'Xoá hết dữ liệu'))))];
 };
