@@ -39,6 +39,7 @@ const tidy = (d) => {
   const out = { ...structuredClone(EMPTY), ...d };
   for (const k of ['events', 'counts', 'links', 'notes', 'spends', 'wishes', 'debts', 'subs', 'works', 'ideas', 'jobs', 'terms', 'flows']) if (!Array.isArray(out[k])) out[k] = [];
   for (const k of ['tasks', 'sessions', 'events', 'counts', 'links', 'notes', 'spends', 'wishes', 'debts', 'subs', 'works', 'ideas', 'jobs', 'terms', 'flows']) if (!out[k].every(plain)) out[k] = out[k].filter(plain);
+  const day_ = /^\d{4}-\d\d-\d\d$/; for (const [k, f] of [['debts', 'due'], ['counts', 'date'], ['jobs', 'due'], ['jobs', 'ask']]) if (out[k].some((x) => x[f] && !day_.test(x[f]))) out[k] = out[k].map((x) => (x[f] && !day_.test(x[f]) ? { ...x, [f]: '' } : x));
   if (!plain(out.stars)) out.stars = {};
   for (const k of ['cats', 'ways']) if (k in out && !Array.isArray(out[k])) delete out[k];
   if (!(out.rate >= 0) || typeof out.rate !== 'number') out.rate = +out.rate >= 0 ? +out.rate : EMPTY.rate;
@@ -160,7 +161,7 @@ function doPost(e) {
 }
 function trang(ten) { const b = SpreadsheetApp.getActiveSpreadsheet(); return b.getSheetByName(ten) || b.insertSheet(ten); }
 // Mỗi ô chứa được 50.000 chữ nên cắt nhỏ ra. Dấu ~ để bảng tính không hiểu nhầm là công thức.
-function cat(chu) { const m = []; for (let i = 0; i < chu.length; i += 40000) m.push(['~' + chu.slice(i, i + 40000)]); return m; }
+function cat(chu) { const m = []; let i = 0; while (i < chu.length) { let j = Math.min(i + 40000, chu.length); const c = chu.charCodeAt(j - 1); if (j < chu.length && c >= 0xD800 && c <= 0xDBFF) j--; m.push(['~' + chu.slice(i, j)]); i = j; } return m; }
 function chu(s) { const n = s.getLastRow(); return n < 2 ? '' : s.getRange(2, 1, n - 1, 1).getValues().map(function (d) { return String(d[0]).slice(1); }).join(''); }
 function doc(s) { const c = chu(s); return c ? JSON.parse(c) : null; }
 // Mỗi ngày giữ một bản cũ, nhiều nhất 30 bản
@@ -404,7 +405,7 @@ const change = (text, fn) => { const old = structuredClone(db); try { fn(); } ca
 
 const sheetBox = $('#bang');
 // A phone keyboard covers the page without shrinking it: lift the sheet by that much
-const lift = () => { const v = window.visualViewport; document.documentElement.style.setProperty('--phim', `${v && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0}px`); };
+const lift = () => { const v = window.visualViewport; document.documentElement.style.setProperty('--phim', `${v && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0}px`); const e = document.activeElement; if (e && sheetBox.open && sheetBox.contains(e) && e.matches('input,select,textarea')) requestAnimationFrame(() => e.scrollIntoView({ block: 'nearest' })); };
 window.visualViewport?.addEventListener('resize', lift); window.visualViewport?.addEventListener('scroll', lift);
 const closeSheet = () => { if (sheetBox.open) sheetBox.close(); sheetBox.replaceChildren(); };
 const sheet = (head, sub, ...body) => {
