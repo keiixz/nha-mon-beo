@@ -1,5 +1,14 @@
 {
-const KEY = 'nha-mon-beo-2';
+const KEY = 'nha-mon-beo-2', OLD = 'nha-mon-beo';
+let fromOld = null;
+try {
+  const g = (k) => localStorage.getItem(k), raw = g(OLD);
+  if (raw && !g(KEY + '-tu-1')) {
+    const d = JSON.parse(raw); if (d && Array.isArray(d.tasks) && Array.isArray(d.sessions)) fromOld = d;
+    for (const k of ['mau', 'bo', 'co', 'menu', 'tien', 'tra', 'khoa-cho']) if (g(`${OLD}-${k}`) != null && g(`${KEY}-${k}`) == null) localStorage.setItem(`${KEY}-${k}`, g(`${OLD}-${k}`));
+    if (g(OLD + '-noi') && !g(KEY + '-noi')) { localStorage.setItem(KEY + '-noi', g(OLD + '-noi')); if (g(OLD + '-goc')) localStorage.setItem(KEY + '-goc-drive', g(OLD + '-goc')); }
+  }
+} catch {}
 const $ = (s, r = document) => r.querySelector(s);
 // Everything a person typed goes in as text, never as markup
 const h = (tag, props = {}, ...kids) => {
@@ -135,6 +144,10 @@ const sync = async () => {
 };
 const later = () => { cloudSoon(); if (!link) return; clearTimeout(laterTimer); laterTimer = setTimeout(sync, 1500); };
 const makeKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join('');
+const oldCard = () => {
+  let raw = null; try { raw = localStorage.getItem(OLD); } catch {} if (!raw) return null;
+  return h('section', { className: 'card' }, h('h2', {}, 'Bản lưu app 1.0'), h('p', { className: 'soft' }, 'Dữ liệu lúc lên đời còn nguyên trong máy này. Mọi thứ trong đó đã qua app 2.0 rồi.'), h('div', { className: 'btns' }, h('button', { type: 'button', className: 'ghost', onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([raw], { type: 'application/json' })), download: 'Ban luu app 1.0.json' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }, 'Tải bản lưu')));
+};
 const scriptFor = (key) => `/** @OnlyCurrentDoc */
 // Kho cho app Nhà của Mon & Bèo. Chỉ đụng tới đúng bảng tính này.
 const KHOA = '${key}';
@@ -1435,7 +1448,7 @@ const settings = () => {
       h('h3', {}, 'Màu'), segment('Màu', mode, [['', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']], (v) => { mode = v; pref('mau', v); applyMode(); draw(); }),
       h('h3', {}, 'Cỡ chữ'), segment('Cỡ chữ', pref('co'), [['', 'Vừa'], ['lon', 'Lớn']], (v) => setPref('co', v)),
       wide.matches && [h('h3', {}, 'Menu bên trái'), segment('Menu bên trái', root.menu, [['gon', 'Chỉ icon'], ['chu', 'Có chữ']], (v) => setPref('menu', v))]),
-    installCard(), driveCard(), remindCard(), homeCard(), ownCard(),
+    installCard(), driveCard(), oldCard(), remindCard(), homeCard(), ownCard(),
     h('section', { className: 'card', id: 'sao-luu' }, h('h2', {}, 'Sao lưu'), h('p', { className: 'soft' }, 'Chép ra một bản để giữ cho chắc.'),
       h('div', { className: 'btns' }, h('button', { type: 'button', onclick: copy }, 'Chép dữ liệu'), !window.claude && h('button', { type: 'button', className: 'ghost', onclick: file }, 'Tải file sao lưu'),
         h('label', { className: 'ghost pick' }, 'Mở file sao lưu', h('input', { type: 'file', accept: '.json,application/json', onchange: async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) use(await f.text()); } }))),
@@ -1501,7 +1514,8 @@ addEventListener('storage', (e) => { if (e.key === KEY) { const d = tidy(read())
 (async () => {
   applyMode();
   showPrefs();
-  const kept = tidy(read());
+  let kept = tidy(read());
+  if (fromOld) { const o = tidy(fromOld); if (o) { kept = kept ? tidy(structuredClone(merge(steady(EMPTY), steady(kept), steady(o)))) : o; db = kept; save(); if (!saveFailed) { try { localStorage.setItem(KEY + '-tu-1', dayKey()); } catch {} } } }
   const file = null;
   const { fix = [], ...first } = file || {};
   if (kept) {
