@@ -287,7 +287,7 @@ const THEMES = {
   gon: { name: 'Gọn' },
 };
 const theme = () => THEMES[themeId()];
-const art = (f) => { const t = theme(); if (t.duo) { const p = t.duo[f] || ['congtron', 'p_hien']; return `dan/hien-nha/${p[+isDark()]}.webp`; } return t.art ? `dan/${themeId()}/${t.art[f] || (isDark() ? t.night : t.day)}.webp` : f; };
+const art = (f) => { const t = theme(); if (t.duo) { const p = t.duo[f] || ['congtron', 'p_hien']; return `dan/hien-nha/${p[+isDark()]}.webp`; } return t.art ? `dan/${themeId()}/${t.art[f] || (isDark() ? t.night : t.day)}.webp` : f === 'mon.jpg' && themeId() === 'gon' ? 'gon.jpg' : f; };
 const extra = () => (THEMES[themeId()].seal ? [h('i', { className: 'canh', 'aria-hidden': 'true' }), h('b', { className: 'seal', 'aria-hidden': 'true' }, THEMES[themeId()].seal)] : null);
 const themeId = () => (THEMES[pref('bo')] ? pref('bo') : 'mon-beo');
 // Only there for looks, so screen readers skip them
