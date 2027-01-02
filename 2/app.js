@@ -298,11 +298,15 @@ const themePicker = () => h('div', { className: 'themes', role: 'group', 'aria-l
   h('span', { className: 'show' }, t.face ? h('img', { src: `dan/${id}/${t.face}.webp`, alt: '' }) : icon(ROOMS.nha[1])), h('b', {}, t.name))));
 
 // --- Nhà
+const classLine = (k) => {
+  const l = onDay(k).filter((x) => !x.tail && (x.kind === 'pte' || (x.kind === 'ev' && x.t === 'hoc'))).map((x) => `${x.kind === 'pte' ? 'dạy PTE' : /^(học|lớp) /i.test(x.name) ? x.name.replace(/^./, (c) => c.toLowerCase()) : `học ${x.name}`}${x.time ? ` ${x.time}` : ''}`);
+  return l.length > 3 ? `${l.slice(0, 2).join(', ')} và ${l.length - 2} lớp nữa` : l.join(', ');
+};
 const home = () => {
   const now = new Date(), key = dayKey(now), n = nextOne();
   const today = sessions().filter((s) => dayKey(new Date(s.start)) === key && s.state !== 'nghi');
   const left = db.tasks.filter((t) => !t.done && t.day <= key).length;
-  const line = today.length ? `Hôm nay dạy PTE ${span(today[0])}.` : 'Hôm nay không có lớp.';
+  const lessons = classLine(key), line = lessons ? `Hôm nay ${lessons}.` : 'Hôm nay không có lớp.';
   const [src, pos, alt] = picture();
 
   const tasks = tasksOn(key);
@@ -365,7 +369,7 @@ const hienTop = (now, line, sub, wide_) => {
   return h('div', { className: 'hn hn-b' }, words, h('div', { className: 'hn-khung' }, roll), h('div', { className: 'hn-gio', 'aria-hidden': 'true' }, h('i', { style: `left:${at * 100}%` }), ['Sớm', 'Trưa', 'Chiều', 'Tối'].map((x, i) => h('span', { className: i === part ? 'nay' : '' }, x))));
 };
 const phoneHome = ({ now, key, n, left, src, pos, alt, taskCard, nextCard, week, count, s }) => {
-  const teach = sessions().find((x) => dayKey(new Date(x.start)) === key && x.state !== 'nghi');
+  const teach = classLine(key).replace(/^./, (c) => c.toUpperCase());
   const ev = db.events.filter((e) => !e.off && eventDays(e)[1] >= key).sort((a, b) => (eventDays(a)[0] < eventDays(b)[0] ? -1 : 1))[0];
   const tile = (k, small) => h('button', { type: 'button', className: 'tile', onclick: () => go(k) }, mark(k), h('span', {}, h('b', {}, ROOMS[k][0].replace('Lớp ', '')), h('small', {}, small)));
   let ri = 0; const round = (img, at, name, small, act) => h('button', { type: 'button', className: 'round', onclick: act }, h('img', { src: theme().rounds ? `dan/${themeId()}/${theme().rounds[ri++]}.webp` : art(img), alt: '', style: `object-position:${at}` }), h('b', {}, name), h('small', {}, small));
@@ -380,7 +384,7 @@ const phoneHome = ({ now, key, n, left, src, pos, alt, taskCard, nextCard, week,
       starText?.length > 0 && h('button', { type: 'button', 'aria-expanded': String(open), onclick: () => { starOpen = open ? '' : key; draw(); } }, open ? 'Gấp lại' : 'Đọc')), !open && h('img', { src: theme().star ? `dan/${themeId()}/${theme().star}.webp` : art('chan.jpg'), alt: '' })),
   };
   return [h('div', { className: 'phone' },
-    theme().home ? hienTop(now, teach ? `Dạy PTE ${span(teach)}` : 'Hôm nay không có lớp') : h('div', { className: 'poster' }, h('h1', {}, h('span', {}, DAYS[now.getDay()]), h('span', {}, `tháng ${now.getMonth() + 1}`)), h('p', { className: 'soft' }, teach ? `Dạy PTE ${span(teach)}` : 'Hôm nay không có lớp'), h('b', { className: 'num' }, String(now.getDate())), extra(), THEMES[themeId()].art ? h('img', { className: 'cutout', src: art('poster.webp'), alt: 'Khay trà có ấm, chén, bánh và cành hoa' }) : h('img', { src, alt, style: `object-position:${pos}` }), swapButton()),
+    theme().home ? hienTop(now, teach || 'Hôm nay không có lớp') : h('div', { className: 'poster', style: `--d:${Math.max(0, Math.ceil(teach.length / 27) - 1) * 24}px` }, h('h1', {}, h('span', {}, DAYS[now.getDay()]), h('span', {}, `tháng ${now.getMonth() + 1}`)), h('p', { className: 'soft' }, teach || 'Hôm nay không có lớp'), h('b', { className: 'num' }, String(now.getDate())), extra(), THEMES[themeId()].art ? h('img', { className: 'cutout', src: art('poster.webp'), alt: 'Khay trà có ấm, chén, bánh và cành hoa' }) : h('img', { src, alt, style: `object-position:${pos}` }), swapButton()),
     clockLine(), petRow(), quickBar(), startCard(), homeShown().map((k) => parts[k]?.()))];
 
 };
@@ -447,7 +451,7 @@ const sheet = (head, sub, ...body) => {
 };
 const warn = (text) => { const w = $('.warn', sheetBox); w.textContent = text; w.hidden = !text; if (text && !w.closest('.ghim')) w.scrollIntoView({ block: 'nearest' }); };
 sheetBox.addEventListener('click', (e) => { if (e.target !== sheetBox) return; const r = sheetBox.getBoundingClientRect(); if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right || e.clientY > r.bottom) closeSheet(); });
-sheetBox.addEventListener('close', () => sheetBox.replaceChildren());
+sheetBox.addEventListener('close', () => { if (!sheetBox.open) sheetBox.replaceChildren(); });   // the event comes late: a sheet opened right after must keep its content
 const field = (label, input, cls = '') => { input.id ||= 'o-' + uid(); return h('div', { className: cls }, h('label', { htmlFor: input.id }, label), input); };
 const choose = (label, list, now, pick) => { const box = segment(label, now, list, (v) => { for (const b of box.children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); pick(v); }); [...box.children].forEach((b, i) => { b.dataset.v = list[i][0]; }); return box; };
 const toggle = (label, sub, on, pick) => { const i = h('input', { type: 'checkbox', className: 'sw', checked: on, onchange: () => pick(i.checked) }); i.id = 'o-' + uid(); return h('div', { className: 'tg' }, h('label', { htmlFor: i.id }, h('b', {}, label), sub && h('small', {}, sub)), i); };
@@ -649,7 +653,9 @@ const calendar = () => {
     h('div', { className: 'pl' }, { ngay: dayView, tuan: weekView, thang: monthView }[calView](calDay))];
 };
 const rateCur = () => (db.rateCur === 'AUD' ? 'AUD' : 'VND'), rateOf = (c = rateCur()) => (c === 'AUD' ? db.rateAud || 0 : db.rate), wageOf = (hrs, c = rateCur()) => (c === 'AUD' ? cent(hrs * rateOf(c)) : Math.round(hrs * rateOf(c)));
-const markLesson = (s, state) => { const text = { day: 'Đã ghi là dạy xong, tiền buổi này vào Thu', nghi: 'Đã ghi là nghỉ', '': 'Đã bỏ đánh dấu' }[state]; if (state === 'day') cheer('Dạy xong rồi, cô giáo giỏi quá!', 'pte'); change(text, () => {
+const markLesson = (s, state, sure) => {
+  if (state === 'day' && !sure && Date.parse(s.start) > Date.now()) { sheet('Buổi này chưa tới mà', `${near(new Date(s.start))}, ${span(s)}`, h('p', {}, 'Ghi dạy xong thì tiền buổi này vào Thu liền. Vẫn ghi hả cô chủ?'), h('div', { className: 'btns' }, h('button', { type: 'button', onclick: closeSheet }, 'Thôi'), h('button', { type: 'button', className: 'ghost', onclick: () => { closeSheet(); markLesson(s, state, true); } }, 'Vẫn ghi dạy xong'))); return; }
+  const text = { day: 'Đã ghi là dạy xong, tiền buổi này vào Thu', nghi: 'Đã ghi là nghỉ', '': 'Đã bỏ đánh dấu' }[state]; if (state === 'day') cheer('Dạy xong rồi, cô giáo giỏi quá!', 'pte'); change(text, () => {
   const o = db.sessions.find((x) => x.id === s.id), id = 'pte-' + o.id; o.state = state; db.spends = db.spends.filter((x) => x.id !== id);
   const pay = wageOf((new Date(o.end) - new Date(o.start)) / 36e5); if (state === 'day' && pay > 0) db.spends.push({ id, kind: 'thu', day: dayKey(new Date(o.start)), name: `Dạy PTE ${dm(new Date(o.start))}`, amount: pay, cur: rateCur(), way: wayNames()[0] });
 }); };
@@ -896,8 +902,8 @@ const gradeTable = () => {
     const name = box('ten', `Tên môn ${s.name}`, s.name, 'Tên môn', (i, end) => { if (!end) return; const o = live(), n = i.value.trim(); if (!o) return say('Môn này vừa bị xoá ở máy khác.', i); if (!n || sameName(n, o.name) && n === o.name) { i.value = o.name; say('', i); return; } if (db.subs.some((x) => x.id !== o.id && sameName(x.name, n))) return say('Có môn tên này rồi.', i); say('', i); for (const x of db.events) if (x.kind === 'hoc' && sameName(x.name, o.name)) x.name = n; o.name = n; save(); });
     const asg = list.map((w, k) => {
       const at = () => db.works.find((x) => x.id === w.id), who = `${w.name}, ${s.name}`;
-      const pct = box('so', `% của ${who}`, w.weight ? exact(w.weight) : '', '%', (i, end) => { const t = i.value.trim().replace('%', '').replace(',', '.'), n = t ? +t : 0; if (!(n >= 0 && n <= 100)) { if (end) say('% từ 0 tới 100 nha.', i); return; } say('', i); const o = at(); if (!o) return say('Bài này vừa bị xoá ở máy khác.', i); if (o.weight !== n) { o.weight = n; save(); paint(); } });
-      const sc = box('so', `Điểm ${who}`, w.score != null ? exact(w.score) : '', 'Điểm', (i, end) => { const n = readScore(i.value); if (Number.isNaN(n)) { if (end) say('Điểm ghi kiểu 80 hoặc 32/40 nha.', i); return; } if (!end && /\/\s*\d?$/.test(i.value)) return; say('', i); const o = at(); if (!o) return say('Bài này vừa bị xoá ở máy khác.', i); if (o.score !== n) { if (n != null && o.score == null) { o.was = o.state || ''; o.state = 'nop'; } if (n == null && o.was != null) { if (o.state === 'nop') o.state = o.was; delete o.was; } o.score = n; save(); paint(); } if (end && n != null) i.value = exact(n); });
+      const pct = box('so', `% của ${who}`, w.weight ? exact(w.weight) : '', '%', (i, end) => { const t = i.value.trim().replace('%', '').replace(',', '.'), n = t ? +t : 0; if (!(n >= 0 && n <= 100)) { if (end) { const o = at(); i.value = o?.weight ? exact(o.weight) : ''; say('% từ 0 tới 100 nha. Em giữ số cũ.', i); i.setAttribute('aria-invalid', 'false'); } return; } say('', i); const o = at(); if (!o) return say('Bài này vừa bị xoá ở máy khác.', i); if (o.weight !== n) { o.weight = n; save(); paint(); } });
+      const sc = box('so', `Điểm ${who}`, w.score != null ? exact(w.score) : '', 'Điểm', (i, end) => { const n = readScore(i.value); if (Number.isNaN(n)) { if (end) { const o = at(); i.value = o?.score != null ? exact(o.score) : ''; say('Điểm ghi kiểu 80 hoặc 32/40 nha. Em giữ điểm cũ.', i); i.setAttribute('aria-invalid', 'false'); } return; } if (!end && /\/\s*\d?$/.test(i.value)) return; say('', i); const o = at(); if (!o) return say('Bài này vừa bị xoá ở máy khác.', i); if (o.score !== n) { if (n != null && o.score == null) { o.was = o.state || ''; o.state = 'nop'; } if (n == null && o.was != null) { if (o.state === 'nop') o.state = o.was; delete o.was; } o.score = n; save(); paint(); } if (end && n != null) i.value = exact(n); });
       const gop = h('span', { className: 'gop' }, '–'); cells.push([w, gop]);
       const ten = h('button', { type: 'button', className: 'lk', title: 'Hạn nộp, file, đổi tên', onclick: () => openWork(at()) }, w.name);
       return big_ ? h('td', {}, ten, h('div', { className: 'cap2' }, h('label', {}, pct, '%'), h('label', {}, sc, h('small', {}, 'điểm')))) : h('tr', {}, h('th', { scope: 'row' }, ten), h('td', {}, pct), h('td', {}, sc), h('td', {}, gop));
@@ -1198,9 +1204,16 @@ const readLine = (raw) => {
   const flat = () => [...t].map((c) => { const x = plainText(c); return x.length === 1 ? x : ' '; }).join(''), cut = (re, fn) => { const f = flat(); if ([...t].length !== f.length) return; for (const m of f.matchAll(new RegExp(re.source, 'g'))) { const a = [...t]; if (fn(m, a.slice(m.index, m.index + m[0].length).join('')) === false) continue; a.splice(m.index, m[0].length, ' '); t = a.join(''); return; } };
   const wk = { hai: 1, ba: 2, tu: 3, nam: 4, sau: 5, bay: 6, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 }, next = (d, more) => { let n = (d - fromKey(now).getDay() + 7) % 7; if (more) { const mon = weekOf(now)[0]; return shift(mon, 7 + (d + 6) % 7); } return shift(now, n); }, real = (y, m, d) => { const x = new Date(y, m - 1, d); return x.getMonth() === m - 1 && x.getDate() === d ? dayKey(x) : ''; };
   cut(/(?<= )(\d{1,3}(?:[.,]\d)?) ?%(?= )/, (m) => { const n = +m[1].replace(',', '.'); if (n > 100) return false; out.weight = n; });
-  const clockRe = '(\\d{1,2})(?:h|g| gio|:)(\\d{2})?', hour = (a, b, part) => { let n = +a; if (part && /toi|chieu/.test(part) && n < 12) n += 12; if ((part === 'trua' && n < 3) || (!part && n > 0 && n < 6)) n += 12; return n < 24 && +(b || 0) < 60 ? `${pad(n)}:${pad(+(b || 0))}` : ''; };
-  cut(new RegExp(`(?<= )(?:luc )?${clockRe} ?(?:-|–|toi|den) ?${clockRe}(?: (sang|trua|chieu|toi))?(?= )`), (m) => { const a = hour(m[1], m[2], m[5]), b = hour(m[3], m[4], m[5]); if (!a || !b || b <= a) return false; out.time = a; out.end = b; });
-  if (!out.time) cut(new RegExp(`(?<= )(?:luc )?${clockRe}(?: (sang|trua|chieu|toi))?(?= )`), (m) => { if (!(out.time = hour(m[1], m[2], m[3]))) return false; });
+  // "tối mai 8h", "chiều nay": the part of the day may stand away from the hour
+  let part_ = '', partWas = '';
+  cut(/(?<= )(sang|trua|chieu|toi|dem|khuya) (?:(nay)|(?=(?:mai|ngay mai|hom nay|mot|ngay kia|hom qua|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|t[2-7]|chu nhat|cn) )|(?=\d{1,2}(?:h|g| gio|:)))/, (m, was) => {
+    const w = was.trim().split(' ')[0].toLowerCase(), ok = { sang: 'sáng', trua: 'trưa', chieu: 'chiều', toi: 'tối', dem: 'đêm', khuya: 'khuya' }[m[1]]; if (w !== m[1] && w !== ok) return false;
+    if (m[2] && !/nay$/i.test(was)) return false; if (/\d(?:h|g|:| gio)\d{0,2} $/.test(flat().slice(0, m.index)) && /^\d/.test(flat().slice(m.index + m[0].length))) return false;
+    part_ = m[1]; if (!m[2] && / an $/.test(flat().slice(0, m.index))) return false; partWas = ok; if (m[2]) out.day = now;
+  });
+  const clockRe = '(\\d{1,2})(?:h|g| gio|:)(\\d{2})?', hour = (a, b, part = part_) => { let n = +a; if (part && /toi|chieu/.test(part) && n < 12) n += 12; if (part && /dem|khuya/.test(part)) n = n === 12 ? 0 : n > 5 && n < 12 ? n + 12 : n; if ((part === 'trua' && n < 3) || (!part && n > 0 && n < 6)) n += 12; return n < 24 && +(b || 0) < 60 ? `${pad(n)}:${pad(+(b || 0))}` : ''; };
+  cut(new RegExp(`(?<= )(?:luc )?${clockRe} ?(?:-|–|toi|den) ?${clockRe}(?: (sang|trua|chieu|toi|dem|khuya))?(?= )`), (m) => { const a = hour(m[1], m[2], m[5]), b = hour(m[3], m[4], m[5]); if (!a || !b || b <= a) return false; out.time = a; out.end = b; });
+  if (!out.time) cut(new RegExp(`(?<= )(?:luc )?${clockRe}(?: (sang|trua|chieu|toi|dem|khuya))?(?= )`), (m) => { if (!(out.time = hour(m[1], m[2], m[3]))) return false; });
   cut(/(?<= )(?:ngay |han )?(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{4}))?(?= )/, (m) => { const y = +now.slice(0, 4); let k = real(+m[3] || y, +m[2], +m[1]); if (k && !m[3] && gap(now, k) < -180) k = real(y + 1, +m[2], +m[1]); if (!k) return false; out.day = k; });
   if (!out.day) cut(/(?<= )(?:thu (hai|ba|tu|nam|sau|bay|[2-7])|t([2-7])|(chu nhat|cn))( tuan sau| tuan toi)?(?= )/, (m, was) => { if (m[1] === 'tu' && !/tư/i.test(was)) return false; out.day = next(m[3] ? 0 : wk[m[1] || m[2]], m[4]); });
   if (!out.day) cut(/(?<= )(hom nay|ngay mai|mai|ngay kia|mot|hom qua)(?= )/, (m, was) => { if (m[1] === 'mot' && !/mốt/i.test(was)) return false; if (m[1] === 'mai' && (!/mai/i.test(was) || (was === 'Mai' && m.index > 1))) return false; out.day = shift(now, { 'hom nay': 0, 'ngay mai': 1, mai: 1, 'ngay kia': 2, mot: 2, 'hom qua': -1 }[m[1]]); });
@@ -1211,11 +1224,11 @@ const readLine = (raw) => {
   out.sub = sub?.id || '';
   const art_ = has(/ (logo|poster|flyer|banner|menu|brochure|bo nhan dien|khach|sticker|danh thiep|bao bi|nhan san pham) /) && !has(/ (mua|in|tra) /), dues_ = payables();
   out.pay = [...dues_].map((x) => [x, plainText(x.name).split(/[ ,]+/).filter((w) => w.length > 1 && !['tra', 'no', 'tien', 'gop', 'cho', 'coc', 'khach'].includes(w) && p.includes(` ${w} `)).length]).sort((a, b) => b[1] - a[1]).find((x) => x[1])?.[0].id || '';
-  out.type = out.amount && has(/ (tra no|tra bot|tra tien no) /) ? (dues_.length ? 'tra' : 'chi') : out.amount && has(/ (coc|nhan coc|dat coc|tra tien) /) && dues_.length && out.pay ? 'tra' : out.amount && has(/ (luong|thu|nhan|coc) /) && !has(/ (mua|nhan san pham) /) ? 'thu' : out.amount && has(/ (nop tien|dong tien|tien nha|tien dien|tien nuoc|tien mang|hoc phi) /) ? 'chi' : has(/ pte /) ? 'pte' : out.weight != null || has(/ (nop|essay|assignment|deadline|quiz|bai tap) /) ? 'bai' : has(/ (no|muon|cho muon) /) && out.amount ? 'no' : art_ ? 'graphic' : out.amount ? 'chi' : out.time || (has(/ (hoc|hop|gap|hen) /) && out.day) ? 'lich' : 'viec';
+  out.type = out.amount && has(/ (tra no|tra bot|tra tien no) /) ? (dues_.length ? 'tra' : 'chi') : out.amount && has(/ (coc|nhan coc|dat coc|tra tien) /) && dues_.length && out.pay ? 'tra' : out.amount && has(/ (luong|thu|nhan|coc) /) && !has(/ (mua|nhan san pham) /) ? 'thu' : out.amount && has(/ (nop tien|dong tien|tien nha|tien dien|tien nuoc|tien mang|hoc phi) /) ? 'chi' : has(/ pte /) ? 'pte' : out.weight != null || has(/ (nop|essay|assignment|deadline|quiz|bai tap) /) ? 'bai' : has(/ (no|muon|cho muon) /) && out.amount ? 'no' : out.time && !out.amount && has(/ (hop|gap|hen|call|meeting) /) ? 'lich' : art_ ? 'graphic' : out.amount ? 'chi' : out.time || (has(/ (hoc|hop|gap|hen) /) && out.day) ? 'lich' : 'viec';
   if (out.type === 'bai') cut(/(?<= )(han nop|deadline|nop)(?= )/, () => {});
   out.owe = has(/ (no minh|no em|no toi|no tui) /) || has(/ cho [^ ]+ muon | cho muon /) ? 'nhan' : 'tra';
   const up = (x) => x.replace(/^./, (c) => c.toUpperCase());
-  out.name = up(t.replace(/\s+/g, ' ').trim().replace(/^[,.\-: ]+|[,\-: ]+$/g, '')); if (out.type === 'pte') out.name = up(out.name.replace(/^(dạy )?(lớp )?pte\b[ ,:]*/i, ''));
+  out.name = up(t.replace(/\s+/g, ' ').trim().replace(/^[,.\-: ]+|[,\-: ]+$/g, '')); if (partWas && !out.time && !out.amount && out.name) out.name += `, buổi ${partWas}`; if (out.type === 'pte') out.name = up(out.name.replace(/^(dạy )?(lớp )?pte\b[ ,:]*/i, ''));
   return out;
 };
 const TYPES = { viec: 'Việc', lich: 'Lịch', bai: 'Bài nộp', graphic: 'Graphic', pte: 'PTE', chi: 'Chi', thu: 'Thu', no: 'Nợ mới', tra: 'Trả bớt' };
@@ -1246,7 +1259,7 @@ const quickSheet = (raw) => {
   const types = h('div', { className: 'ty', role: 'group', 'aria-label': 'Đây là gì' }, Object.entries(TYPES).map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === type), onclick: (e) => { type = k; for (const b of types.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); money_.redo(); look(); } }, t)));
   sheet('Xem lại rồi lưu', raw, types, h('form', { className: 'edit', noValidate: true, oninput: look, onsubmit: (e) => { e.preventDefault(); save_(); } }, payBox, nameBox, curBox, money_.box, subBox, dayBox, timeBox, kindBox, oweBox, note, h('div', { className: 'btns' }, h('button', {}, 'Lưu')))); look();
 };
-const guessCat = (n) => { const p = ` ${plainText(n)} `, hit = catNames().find((c) => p.includes(` ${plainText(c)} `)), g = { 'Ăn uống': / (an|uong|pho|com|bun|ca phe|cafe|tra sua|banh|tra|sang|trua) /, 'Đi lại': / (grab|xe|xang|ve tau|bus|tram|uber|taxi) /, 'Mon & Bèo': / (mon|beo|hat cho|thu y) /, 'Nhà cửa': / (dien|nuoc|mang|tien nha|rent) / }; return hit || Object.keys(g).find((c) => catNames().includes(c) && g[c].test(p)) || (catNames().includes('Khác') ? 'Khác' : catNames()[0]); };
+const guessCat = (n) => { const p = ` ${plainText(n)} `, hit = catNames().find((c) => p.includes(` ${plainText(c)} `)), g = { 'Ăn uống': / (an|uong|pho|com|bun|ca phe|cafe|tra sua|banh|tra|sang|trua) /, 'Đi lại': / (grab|xe|xang|ve tau|bus|tram|uber|taxi) /, 'Mon & Bèo': / (mon|beo|hat cho|thu y) /, 'Nhà cửa': / (dien|nuoc|mang|tien nha|thue nha|tien tro|rent) / }; return hit || Object.keys(g).find((c) => catNames().includes(c) && g[c].test(p)) || (catNames().includes('Khác') ? 'Khác' : catNames()[0]); };
 const quickBar = () => { const i = h('input', { className: 'keep', id: 'go-nhanh', autocomplete: 'off', enterKeyHint: 'go', maxLength: 300, placeholder: 'Gõ nhanh: logo 2tr thứ 6', 'aria-label': 'Gõ nhanh' }); return h('form', { className: 'add qk', onsubmit: (e) => { e.preventDefault(); if (i.value.trim()) quickSheet(i.value.trim()); else i.focus(); } }, i, h('button', {}, 'Thêm')); };
 
 // --- Trang Nhà theo ý mình
@@ -1335,7 +1348,7 @@ const pte = () => {
         : h('section', { className: 'card' }, banner('day.jpg'), h('p', {}, 'Chưa có buổi nào sắp tới. Bấm "Thêm buổi" để xếp lịch.')),
       waiting.length ? h('section', { className: 'card' }, h('h2', {}, 'Buổi đã qua, chưa đánh dấu'), h('p', { className: 'soft' }, 'Bấm vào, chọn "Dạy xong" hoặc "Nghỉ" để tiền dạy tính đúng.'), waiting.map(line)) : null,
       h('section', { className: 'card' }, h('h2', {}, `Các buổi sau (${later.length})`), later.slice(0, allLater ? undefined : 5).map(line), h('div', { className: 'btns' }, later.length > 5 && h('button', { type: 'button', className: 'ghost', onclick: () => { allLater = !allLater; draw(); } }, allLater ? 'Thu gọn' : `Xem hết ${later.length} buổi`), h('button', { type: 'button', className: 'ghost', onclick: () => {
-        const base = all.length ? new Date(all[all.length - 1].start) : new Date(new Date().setHours(17, 30, 0, 0)); const d = plus(base, all.length ? 2 : 1); d.setHours(base.getHours(), base.getMinutes());
+        const base = all.length ? new Date(all[all.length - 1].start) : new Date(new Date().setHours(17, 30, 0, 0)); let d = plus(base, all.length ? 2 : 1); d.setHours(base.getHours(), base.getMinutes()); while (+d <= Date.now()) { d = plus(d, 7); d.setHours(base.getHours(), base.getMinutes()); }
         const s = { id: uid(), start: d.toISOString(), end: new Date(+d + 54e5).toISOString(), plan: '', homework: '', note: '', state: '', ready: false }; db.sessions.push(s); openId = s.id; allLater = true; save(); draw(); $('#plan-' + s.id)?.focus();
       } }, 'Thêm buổi'))),
       past.length ? h('section', { className: 'card' }, h('h2', {}, 'Đã xong và đã nghỉ'), past.map(line)) : null),
@@ -1379,16 +1392,18 @@ const cashForm = (cur) => {
   const amount = h('input', { id: 'ca-amount', inputMode: money === 'AUD' ? 'decimal' : 'text', autocomplete: 'off', value: x.amount ? (money === 'AUD' ? String(x.amount) : x.amount.toLocaleString('vi-VN')) : '', placeholder: money === 'AUD' ? '12.50' : '130k, 1tr5 hoặc 45.000', oninput: () => tell() }), say = h('small', { role: 'status' });
   const name = h('input', { id: 'ca-name', maxLength: 120, value: x.name || '', placeholder: 'Ví dụ: Phở với bạn' }), day = h('input', { id: 'ca-day', type: 'date', value: x.day || (cashMonth === dayKey().slice(0, 7) ? dayKey() : cashMonth + '-01') });
   const pick = (id, list, now) => h('select', { id }, list.map((v) => h('option', { value: v, selected: v === now }, v)));
-  const cat = pickOwn('ca-cat', 'cats', x.cat || catNames()[0]), way = pickOwn('ca-way', 'ways', x.way || (wayNames().includes(local_('tra')) ? local_('tra') : wayNames()[0])), fixed = h('input', { type: 'checkbox', checked: !!x.fixed });
+  const cat = pickOwn('ca-cat', 'cats', x.cat || guessCat(x.name || '')), way = pickOwn('ca-way', 'ways', x.way || (wayNames().includes(local_('tra')) ? local_('tra') : wayNames()[0])), fixed = h('input', { type: 'checkbox', checked: !!x.fixed });
   const box = (id, label, input) => h('div', {}, h('label', { htmlFor: id }, label), input);
   const mocs = counts_().filter((c) => c.need && (c.cur || 'VND') === money), moc = h('select', { id: 'ca-moc' }, h('option', { value: '' }, 'Để dành chung'), mocs.map((c) => h('option', { value: c.id, selected: c.id === x.moc }, c.name))), mocBox = box('ca-moc', 'Cho mốc nào', moc);
+  // The kind follows the name until she picks one herself
+  let guess = !x.cat; const catSel = $('select', cat.box); catSel.addEventListener('change', () => { guess = false; }); name.addEventListener('input', () => { if (guess) catSel.value = guessCat(name.value); });
   const catBox = box('ca-cat', 'Loại', cat.box), fixBox = h('label', { className: 'check' }, fixed, 'Tháng nào cũng phải trả');
   const seg = h('div', { className: 'seg', role: 'group', 'aria-label': 'Kiểu khoản' }, [['chi', 'Chi'], ['thu', 'Thu'], ['danh', 'Để dành'], ...(old ? [] : [['no', 'Nợ']])].map(([v, t]) => h('button', { type: 'button', value: v, onclick: () => { if (v === 'no') { cashEdit = null; draw(); debtForm(null, 'tra', money); return; } kind = v; show(); } }, t)));
   const debt = old?.debt && db.debts.find((d) => d.id === old.debt), job = old && !debt && db.jobs.find((j) => j.id === old.job), tied = debt || job, room_ = old && (debt ? debtState(debt).left + old.amount : job ? jobLeft(job) + old.amount : Infinity);
   const show = () => { for (const b of seg.children) b.disabled = !!tied && b.value !== kind; for (const b of seg.children) b.setAttribute('aria-pressed', String(b.value === kind)); catBox.hidden = fixBox.hidden = kind !== 'chi'; mocBox.hidden = kind !== 'danh' || !mocs.length; };
   const tell = () => { const n = amountOf(amount.value, money); say.textContent = !amount.value.trim() ? '' : n > 0 ? `= ${cash(n, money)}` : 'Số này em chưa đọc được'; };
   show(); tell();
-  return h('form', { id: 'ca-form', className: 'card edit', onsubmit: (e) => {
+  return h('form', { id: 'ca-form', className: 'card edit', onkeydown: (e) => { if (e.key === 'Escape') { e.preventDefault(); cashEdit = null; draw(); [...document.querySelectorAll('main button')].find((b) => b.textContent === 'Ghi khoản mới')?.focus(); } }, onsubmit: (e) => {
     e.preventDefault(); const n = amountOf(amount.value, money);
     if (!(n > 0)) { toast('Điền số tiền giúp em nha.'); amount.focus(); return; }
     if (tied && n > cent(room_)) { toast(`${debt ? 'Khoản nợ' : 'Việc'} này chỉ còn ${inCur(cent(room_), (debt || job)?.cur)} thôi nha.`); amount.focus(); return; }
@@ -1429,11 +1444,11 @@ const money = () => {
   const days = cashMonth === thisMonth ? new Date(y, m, 0).getDate() - new Date().getDate() : null;
   const stat = (label, value, path, cls = '') => h('div', { className: `card stat ${cls}` }, h('i', {}, icon(path)), h('small', {}, label), h('b', {}, value), cls === 'left' && stk(left < 0 ? 'broke' : 'rich', 'purse'));
   const none = (t) => h('p', { className: 'soft' }, t);
-  const wName = h('input', { className: 'keep', placeholder: 'Món gì', 'aria-label': 'Món muốn mua', maxLength: 120 }), wPrice = h('input', { className: 'keep', placeholder: cur === 'AUD' ? 'Giá ($)' : 'Giá', 'aria-label': 'Giá', autocomplete: 'off' });
+  const wName = h('input', { className: 'keep', placeholder: 'Món gì', 'aria-label': 'Món muốn mua', maxLength: 120 }), wPrice = h('input', { className: 'keep', placeholder: cur === 'AUD' ? 'Giá ($)' : 'Giá, 500k hoặc $50', 'aria-label': 'Giá', autocomplete: 'off' });
   const label = (x) => (x.kind === 'chi' ? x.cat : x.kind === 'thu' ? 'Thu' : 'Để dành');
   const wishCard = () => h('section', { className: 'card', id: 'muon' }, stk('wish', 'sit'), h('h2', {}, 'Muốn mua'), h('ul', {}, db.wishes.map((w) => h('li', { className: 'row' }, h('span', {}, w.name, w.price ? h('small', {}, cash(w.price, w.cur)) : null), h('button', { type: 'button', className: 'ghost', onclick: () => cashOpen({ name: w.name, amount: w.price, cur: w.cur, cat: 'Mua sắm', wish: w.id }) }, 'Mua rồi'), h('button', { type: 'button', className: 'quiet x', 'aria-label': `Xoá ${w.name}`, onclick: () => drop('wishes', w, w.name) }, '×')))),
         !db.wishes.length && none('Thích món gì thì ghi vô đây, để dành từ từ.'),
-        h('form', { className: 'cdadd', onsubmit: (e) => { e.preventDefault(); const n = wPrice.value.trim() ? amountOf(wPrice.value, cur) : 0; if (!wName.value.trim()) { toast('Điền tên món giúp em nha.'); return; } if (!(n >= 0)) { toast('Giá này em chưa đọc được.'); return; } db.wishes.push({ id: uid(), name: wName.value.trim(), price: n, cur }); save(); draw(); } }, wName, wPrice, h('button', {}, 'Thêm')));
+        h('form', { className: 'cdadd', onsubmit: (e) => { e.preventDefault(); const p = wPrice.value.trim(), c = /\$|aud|đô/i.test(p) ? 'AUD' : /đ|vnd/i.test(p) ? 'VND' : cur, n = p ? amountOf(p.replace(/đô( úc)?/i, ''), c) : 0; if (!wName.value.trim()) { toast('Điền tên món giúp em nha.'); return; } if (!(n >= 0)) { toast('Giá này em chưa đọc được.'); return; } db.wishes.push({ id: uid(), name: wName.value.trim(), price: n, cur: c }); save(); draw(); } }, wName, wPrice, h('button', {}, 'Thêm')));
   if (moneyTab === 'muon') return [h('div', { className: 'wishp' }, wishCard())];
   return [h('section', { className: 'card cash-top' }, h('img', { src: art('heo.jpg'), alt: theme().plain ? '' : 'Mon và Bèo canh heo đất' }), h('div', {}, h('h2', {}, `Tiền của ${db.name === 'Cô chủ' ? 'cô chủ' : db.name}`), h('p', { className: 'soft' }, days == null ? `Tháng ${m}/${y}` : days ? `Tháng này còn ${days} ngày` : 'Hôm nay là ngày cuối tháng')),
       h('div', { className: 'tools' }, segment('Loại tiền', cur, [['VND', 'VND'], ['AUD', 'AUD']], (v) => { cashEdit = null; setPref('tien', v); }),

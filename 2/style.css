@@ -366,5 +366,10 @@ button[data-bo=hien-nha] .show{background:#e6d4c4}
 [data-bo=hien-nha] :is(h1,h2,h3,.huge,.cd .n,.split b){-webkit-text-stroke:.45px currentColor}[data-bo=hien-nha] #bar b{font-family:'Be Vietnam Pro',sans-serif!important}
 .hn-binh b,.hn-c .hn-binh b{font:700 14px/1.2 'Be Vietnam Pro',sans-serif;white-space:nowrap;letter-spacing:-.02em}
 @media(min-width:1300px){.hn-c .hn-binh b{font-size:15.5px}}@media(min-width:760px) and (max-width:1079px){.hn-binh{gap:5px}.hn-c .hn-binh b{font-size:12px}}
+/* ===== Khung nhắc hạn: đẩy trang xuống, không che nút */
+html{overflow-anchor:none}
+.poster{height:calc(clamp(390px,112vw,470px) + var(--d,0px))}.poster p{right:64px}.poster img:not(.cutout,.doi img){height:calc(100% - 200px - var(--d,0px))}
+#nhac,[data-bo] #nhac{position:sticky;left:auto;bottom:auto;translate:none;top:calc(10px + env(safe-area-inset-top));margin:10px auto;box-shadow:0 4px 14px #0003}
+@media(max-width:759px){#nhac,[data-bo] #nhac{top:calc(66px + env(safe-area-inset-top));margin:10px 16px;width:auto;z-index:3}@media(prefers-reduced-motion:no-preference){#nhac:not([hidden]){animation-name:sa}}}
 
 .buoc{margin:6px 0 14px;padding-left:22px;display:grid;gap:8px}
